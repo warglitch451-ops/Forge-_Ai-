@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ForgeAI Studio — Agency Web Production Suite</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #09090b; color: #f4f4f5; }
+    code, textarea.code-font { font-family: 'JetBrains Mono', monospace; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #121215; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    .nav-active { background: linear-gradient(90deg, rgba(245,158,11,0.16) 0%, rgba(245,158,11,0.03) 100%); border-left: 3px solid #f59e0b; color: #fbbf24; }
+    .loader { border: 2px solid rgba(255,255,255,0.15); border-top-color: #f59e0b; border-radius: 50%; width: 16px; height: 16px; animation: spin 0.7s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="h-screen flex overflow-hidden select-none">
+
+  <!-- SIDEBAR NAVIGATION -->
+  <aside class="w-64 bg-zinc-950 border-r border-zinc-800/80 flex flex-col justify-between shrink-0">
+    <div>
+      <!-- Brand -->
+      <div class="p-5 border-b border-zinc-800/80 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-zinc-950 font-extrabold text-lg shadow-lg shadow-amber-500/20">⚡</div>
+        <div>
+          <h1 class="font-bold text-base tracking-tight text-white">ForgeAI <span class="text-xs font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 ml-1">PRO</span></h1>
+          <p class="text-[11px] text-zinc-400">Agency Production Suite</p>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="p-3 space-y-1">
+        <button onclick="switchPage('prompt')" id="nav-prompt" class="nav-btn nav-active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-zinc-300 hover:bg-zinc-900 transition">
+          <span>✨</span> 1. Prompt Architect
+        </button>
+        <button onclick="switchPage('generate')" id="nav-generate" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-zinc-300 hover:bg-zinc-900 transition">
+          <span>🚀</span> 2. Website Generator
+        </button>
+        <button onclick="switchPage('editor')" id="nav-editor" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-zinc-300 hover:bg-zinc-900 transition">
+          <span>🛠️</span> 3. Studio Editor
+        </button>
+        <button onclick="switchPage('projects')" id="nav-projects" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-zinc-300 hover:bg-zinc-900 transition">
+          <span>📁</span> 4. Saved Projects
+          <span id="project-count-badge" class="ml-auto text-xs bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full">0</span>
+        </button>
+        <button onclick="switchPage('settings')" id="nav-settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-zinc-300 hover:bg-zinc-900 transition">
+          <span>⚙️</span> 5. API & Settings
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom Status Card -->
+    <div class="p-4 border-t border-zinc-800/80 space-y-3">
+      <div class="bg-zinc-900/90 border border-zinc-800 rounded-lg p-3">
+        <div class="flex items-center justify-between text-xs mb-1">
+          <span class="text-zinc-400">API Status</span>
+          <span id="sidebar-api-status" class="font-semibold text-rose-400">● Not Connected</span>
+        </div>
+        <div class="text-[11px] text-zinc-500 truncate" id="sidebar-model-label">Model: gemini-4-hydrogen</div>
+      </div>
+      <button onclick="exportCurrentHTML()" class="w-full py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition flex items-center justify-center gap-2">
+        <span>💾</span> Export Active HTML
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE AREA -->
+  <main class="flex-1 flex flex-col overflow-hidden bg-zinc-900/40">
+
+    <!-- TOP BAR -->
+    <header class="h-14 border-b border-zinc-800/80 bg-zinc-950/80 px-6 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <span id="header-title" class="font-semibold text-sm text-white">1. Prompt Architect (AI Brief Assistant)</span>
+        <span class="text-zinc-600">|</span>
+        <input id="active-project-name" type="text" value="Untitled Client Site" class="bg-transparent border border-transparent hover:border-zinc-800 focus:border-amber-500/60 focus:bg-zinc-900 rounded px-2.5 py-1 text-xs text-zinc-200 outline-none w-56" />
+      </div>
+      <div class="flex items-center gap-2.5">
+        <button onclick="saveCurrentProject()" class="px-3.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-white transition">
+          💾 Save Project
+        </button>
+        <button onclick="openFullScreenPreview()" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition">
+          ↗ Live Preview
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 1: PROMPT ARCHITECT (GEMINI-STYLE CHAT)              -->
+    <!-- ========================================================= -->
+    <section id="page-prompt" class="page-view flex-1 flex flex-col overflow-hidden">
+      <div class="flex-1 overflow-y-auto p-6 space-y-4 max-w-4xl w-full mx-auto" id="prompt-chat-history">
+        <!-- Welcome message -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+          <div class="flex items-center gap-2 text-amber-400 font-semibold text-sm mb-2">
+            <span>✨</span> ForgeAI Prompt Architect
+          </div>
+          <p class="text-sm text-zinc-300 leading-relaxed">
+            Tell me what kind of business or client you are building for (e.g., <em>"Luxury car detailing studio in Miami"</em> or <em>"Dental implant clinic with WhatsApp booking"</em>). I will write a high-converting, agency-grade website specification prompt that you can send straight to the Generator with one click.
+          </p>
+          <div class="flex flex-wrap gap-2 mt-4">
+            <button onclick="quickIdea('Luxury supercar rental & PPF detailing studio with 24/7 WhatsApp booking')" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1.5 rounded-full transition">🏎️ Luxury Auto / PPF</button>
+            <button onclick="quickIdea('Cosmetic dental & veneer clinic with before/after gallery and consultation booking')" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1.5 rounded-full transition">🦷 Dental / Aesthetic Clinic</button>
+            <button onclick="quickIdea('Private yacht charter & VIP tour operator in Tulum/Miami with instant quote form')" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1.5 rounded-full transition">🛥️ Yacht / VIP Tours</button>
+            <button onclick="quickIdea('High-ticket custom interior design & modular kitchen studio with portfolio')" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1.5 rounded-full transition">🏛️ Luxury Interior Design</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prompt Architect Input Bar -->
+      <div class="p-4 border-t border-zinc-800/80 bg-zinc-950">
+        <div class="max-w-4xl mx-auto flex gap-3">
+          <input id="architect-input" type="text" placeholder="Describe the client business, target city, and key goal..." class="flex-1 bg-zinc-900 border border-zinc-800 focus:border-amber-500 rounded-xl px-4 py-3 text-sm text-white outline-none" onkeydown="if(event.key==='Enter') askPromptArchitect()" />
+          <button onclick="askPromptArchitect()" id="architect-send-btn" class="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition flex items-center gap-2">
+            <span>Generate Prompt</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 2: WEBSITE GENERATOR                                 -->
+    <!-- ========================================================= -->
+    <section id="page-generate" class="page-view hidden flex-1 flex overflow-hidden">
+      <!-- Left Prompt Controls -->
+      <div class="w-96 border-r border-zinc-800/80 bg-zinc-950 p-5 flex flex-col justify-between overflow-y-auto shrink-0">
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-2">Website Prompt / Blueprint</label>
+            <textarea id="generator-prompt" rows="10" placeholder="Paste your prompt from Page 1 or describe the complete website here..." class="w-full bg-zinc-900 border border-zinc-800 focus:border-amber-500 rounded-xl p-3.5 text-sm text-zinc-100 outline-none leading-relaxed"></textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Visual Style</label>
+              <select id="gen-style" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs text-zinc-200 outline-none">
+                <option value="Dark Luxury & Gold">Dark Luxury & Gold</option>
+                <option value="Clean Modern Corporate">Clean Modern Corporate</option>
+                <option value="Minimalist High-Contrast">Minimalist High-Contrast</option>
+                <option value="Vibrant SaaS / Tech">Vibrant SaaS / Tech</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Primary CTA</label>
+              <select id="gen-cta" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs text-zinc-200 outline-none">
+                <option value="WhatsApp Instant Booking">WhatsApp Booking</option>
+                <option value="Lead Capture Form">Lead Capture Form</option>
+                <option value="Book a Call Calendar">Book a Call</option>
+                <option value="Get Instant Quote">Instant Quote</option>
+              </select>
+            </div>
+          </div>
+
+          <button onclick="generateWebsite()" id="generate-btn" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2">
+            <span>⚡ Build Complete Website</span>
+          </button>
+
+          <div id="generate-status" class="text-xs text-zinc-400 text-center hidden"></div>
+        </div>
+
+        <div class="pt-4 border-t border-zinc-800/80 space-y-2">
+          <button onclick="switchPage('editor')" class="w-full py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-amber-400 transition">
+            🛠️ Open in Studio Editor (Chat / Visual / Code) →
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Live Responsive Preview -->
+      <div class="flex-1 flex flex-col bg-zinc-900/60 overflow-hidden">
+        <div class="h-11 border-b border-zinc-800/80 px-4 flex items-center justify-between bg-zinc-950/60">
+          <div class="flex items-center gap-1.5">
+            <button onclick="setPreviewWidth('100%', this)" class="dev-btn px-2.5 py-1 rounded text-xs bg-zinc-800 text-white font-medium">🖥️ Desktop</button>
+            <button onclick="setPreviewWidth('768px', this)" class="dev-btn px-2.5 py-1 rounded text-xs text-zinc-400 hover:text-white">📱 Tablet</button>
+            <button onclick="setPreviewWidth('390px', this)" class="dev-btn px-2.5 py-1 rounded text-xs text-zinc-400 hover:text-white">📲 Mobile</button>
+          </div>
+          <span class="text-[11px] text-zinc-500" id="code-size-label">0 chars generated</span>
+        </div>
+        <div class="flex-1 flex items-center justify-center p-4 overflow-auto">
+          <iframe id="generator-iframe" class="w-full h-full bg-white rounded-xl shadow-2xl border border-zinc-800 transition-all duration-300"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 3: STUDIO EDITOR (CHAT + VISUAL TEXT/IMG + CODE)     -->
+    <!-- ========================================================= -->
+    <section id="page-editor" class="page-view hidden flex-1 flex overflow-hidden">
+      <!-- Left Editing Controls -->
+      <div class="w-[420px] border-r border-zinc-800/80 bg-zinc-950 flex flex-col shrink-0">
+        <!-- Mode Tabs -->
+        <div class="grid grid-cols-3 border-b border-zinc-800/80 p-1.5 gap-1 bg-zinc-950">
+          <button onclick="switchEditorTab('chat')" id="ed-tab-chat" class="ed-tab py-2 rounded-lg text-xs font-semibold bg-amber-500 text-zinc-950">💬 Chat Edit</button>
+          <button onclick="switchEditorTab('visual')" id="ed-tab-visual" class="ed-tab py-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white">🖼️ Words & Images</button>
+          <button onclick="switchEditorTab('code')" id="ed-tab-code" class="ed-tab py-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white">💻 Manual Code</button>
+        </div>
+
+        <!-- TAB A: AI CHAT EDITOR -->
+        <div id="ed-panel-chat" class="ed-panel flex-1 flex flex-col p-4 overflow-hidden">
+          <div class="flex-1 overflow-y-auto space-y-3 mb-3 pr-1" id="edit-chat-log">
+            <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-xs text-zinc-300 leading-relaxed">
+              Ask for any change to the active website—colors, layout sections, pricing tables, animations, or WhatsApp links. The preview updates automatically.
+            </div>
+          </div>
+          <div class="space-y-2">
+            <textarea id="chat-edit-input" rows="3" placeholder="e.g., Change the hero background to dark emerald, add a 3-tier pricing section, and link all buttons to WhatsApp..." class="w-full bg-zinc-900 border border-zinc-800 focus:border-amber-500 rounded-xl p-3 text-xs text-white outline-none"></textarea>
+            <button onclick="applyChatEdit()" id="chat-edit-btn" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">
+              ✨ Apply AI Edit
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB B: VISUAL WORDS & IMAGES INSPECTOR -->
+        <div id="ed-panel-visual" class="ed-panel hidden flex-1 flex flex-col p-4 overflow-y-auto space-y-4">
+          <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200">
+            <strong>Click any text or image</strong> inside the website preview on the right to select and edit it directly.
+          </div>
+
+          <div id="visual-selected-none" class="text-xs text-zinc-500 text-center py-8">
+            No element selected yet. Click any heading, paragraph, button, or photo in the preview.
+          </div>
+
+          <!-- Text Editor Box -->
+          <div id="visual-text-box" class="hidden space-y-3">
+            <div class="text-xs font-semibold text-zinc-300">Selected Element: <span id="vis-tag-name" class="text-amber-400 font-mono"></span></div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Edit Words / Copy</label>
+              <textarea id="vis-text-input" rows="4" oninput="updateSelectedText(this.value)" class="w-full bg-zinc-900 border border-zinc-800 focus:border-amber-500 rounded-xl p-3 text-xs text-white outline-none"></textarea>
+            </div>
+            <div id="vis-link-wrapper" class="hidden">
+              <label class="block text-[11px] text-zinc-400 mb-1">Button / Link URL</label>
+              <input id="vis-href-input" type="text" oninput="updateSelectedHref(this.value)" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white outline-none" />
+            </div>
+          </div>
+
+          <!-- Image Editor Box -->
+          <div id="visual-image-box" class="hidden space-y-3">
+            <div class="text-xs font-semibold text-amber-400">🖼️ Image Selected</div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Paste New Image URL</label>
+              <input id="vis-img-url" type="text" placeholder="https://..." oninput="updateSelectedImage(this.value)" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Or Upload Image from Device</label>
+              <input type="file" accept="image/*" onchange="uploadLocalImage(event)" class="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-zinc-800 file:text-white hover:file:bg-zinc-700" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB C: MANUAL CODE EDITOR -->
+        <div id="ed-panel-code" class="ed-panel hidden flex-1 flex flex-col p-3 overflow-hidden">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] text-zinc-400">Direct HTML / CSS / JS</span>
+            <button onclick="applyManualCode()" class="px-3 py-1 rounded bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs">▶ Run Code</button>
+          </div>
+          <textarea id="manual-code-textarea" spellcheck="false" class="code-font flex-1 w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-xs text-emerald-300 outline-none resize-none leading-relaxed"></textarea>
+        </div>
+      </div>
+
+      <!-- Right Interactive Editor Canvas -->
+      <div class="flex-1 flex flex-col bg-zinc-900/60 overflow-hidden">
+        <div class="h-10 border-b border-zinc-800/80 px-4 flex items-center justify-between bg-zinc-950/60 text-xs text-zinc-400">
+          <span>Interactive Studio Canvas (Click elements in "Words & Images" mode to edit)</span>
+          <button onclick="saveCurrentProject()" class="text-amber-400 hover:underline font-medium">Save Changes</button>
+        </div>
+        <div class="flex-1 p-4 overflow-hidden">
+          <iframe id="editor-iframe" class="w-full h-full bg-white rounded-xl shadow-2xl border border-zinc-800"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 4: SAVED PROJECTS VAULT                              -->
+    <!-- ========================================================= -->
+    <section id="page-projects" class="page-view hidden flex-1 overflow-y-auto p-6">
+      <div class="max-w-5xl mx-auto space-y-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-bold text-white">Saved Client Projects</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">All generated & edited websites stored locally in your workspace.</p>
+          </div>
+          <button onclick="createNewBlankProject()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">
+            + New Blank Project
+          </button>
+        </div>
+
+        <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 5: API & STUDIO SETTINGS                             -->
+    <!-- ========================================================= -->
+    <section id="page-settings" class="page-view hidden flex-1 overflow-y-auto p-6">
+      <div class="max-w-2xl mx-auto bg-zinc-950 border border-zinc-800 rounded-2xl p-6 space-y-6">
+        <div>
+          <h2 class="text-lg font-bold text-white">API & Production Settings</h2>
+          <p class="text-xs text-zinc-400 mt-1">Configure your Gemini API credentials and default generation model. Stored locally in your browser.</p>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Google Gemini API Key</label>
+            <div class="flex gap-2">
+              <input id="settings-api-key" type="password" placeholder="AIzaSy..." class="flex-1 bg-zinc-900 border border-zinc-800 focus:border-amber-500 rounded-xl px-4 py-2.5 text-sm text-white outline-none" />
+              <button onclick="toggleKeyVisibility()" class="px-3 py-2 rounded-xl bg-zinc-800 text-xs text-zinc-300 hover:text-white">👁️</button>
+            </div>
+            <p class="text-[11px] text-zinc-500 mt-1.5">Get your key from Google AI Studio. For agency deployments, pre-configure this once on the agency workstation.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Default AI Model</label>
+            <select id="settings-model" class="w-full bg-zinc-900 border border-zinc-800 focus:border-amber-500 rounded-xl px-4 py-2.5 text-sm text-white outline-none">
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen (Fast Coding & Everyday Production)</option>
+              <option value="gemini-4-neon">gemini-4-neon (Complex Layouts & High-Precision Engineering)</option>
+              <option value="gemini-4-carbon">gemini-4-carbon (Deepest Reasoning & Flagship Architecture)</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash (Workhorse Agentic & Coding Flash)</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra-Fast / Lowest Cost)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Agency Brand Name (Shown on Exports)</label>
+            <input id="settings-agency-name" type="text" value="Apex Digital Web Studio" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-white outline-none" />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 pt-2">
+          <button onclick="saveSettings()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">
+            💾 Save Settings
+          </button>
+          <button onclick="testApiConnection()" id="test-api-btn" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs transition">
+            🔌 Test API Connection
+          </button>
+          <button onclick="clearApiKey()" class="ml-auto text-xs text-rose-400 hover:underline">Remove Key</button>
+        </div>
+
+        <div id="settings-feedback" class="hidden text-xs p-3 rounded-xl border"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================
+    // STATE & INITIALIZATION
+    // =========================================================
+    const DEFAULT_STARTER_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"><\/script>
+  <title>Client Preview</title>
+</head>
+<body class="bg-zinc-950 text-white font-sans antialiased">
+  <section class="min-h-screen flex flex-col items-center justify-center text-center px-6 bg-gradient-to-b from-zinc-900 to-zinc-950">
+    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/30 mb-6">READY FOR PRODUCTION</span>
+    <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight max-w-3xl leading-tight">
+      Your High-Converting Client Website Appears Here
+    </h1>
+    <p class="text-zinc-400 max-w-xl mt-5 text-base md:text-lg">
+      Start in <strong class="text-white">1. Prompt Architect</strong> to generate a tailored client brief, or build directly in <strong class="text-white">2. Website Generator</strong>.
+    </p>
+    <div class="mt-8 flex flex-wrap gap-4 justify-center">
+      <a href="#book" class="px-6 py-3.5 rounded-xl bg-amber-500 text-zinc-950 font-bold text-sm hover:bg-amber-400 transition">Book Instant Consultation</a>
+      <a href="#services" class="px-6 py-3.5 rounded-xl bg-zinc-800 text-white font-semibold text-sm hover:bg-zinc-700 transition">Explore Services</a>
+    </div>
+  </section>
+</body>
+</html>`;
+
+    let state = {
+      apiKey: localStorage.getItem('forge_api_key') || '',
+      model: localStorage.getItem('forge_model') || 'gemini-4-hydrogen',
+      agencyName: localStorage.getItem('forge_agency_name') || 'Apex Digital Web Studio',
+      currentProjectId: null,
+      currentHtml: DEFAULT_STARTER_HTML,
+      projects: JSON.parse(localStorage.getItem('forge_projects') || '[]'),
+      selectedElement: null
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('settings-api-key').value = state.apiKey;
+      document.getElementById('settings-model').value = state.model;
+      document.getElementById('settings-agency-name').value = state.agencyName;
+      updateApiBadge();
+      syncAllPreviews(state.currentHtml);
+      renderProjectsGrid();
+    });
+
+    // =========================================================
+    // NAVIGATION
+    // =========================================================
+    const PAGE_TITLES = {
+      prompt: '1. Prompt Architect (AI Brief Assistant)',
+      generate: '2. Website Generator',
+      editor: '3. Studio Editor (Chat, Visual & Manual Code)',
+      projects: '4. Saved Projects Vault',
+      settings: '5. API & Studio Settings'
+    };
+
+    function switchPage(pageKey) {
+      document.querySelectorAll('.page-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById('page-' + pageKey).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('nav-active'));
+      document.getElementById('nav-' + pageKey).classList.add('nav-active');
+      document.getElementById('header-title').textContent = PAGE_TITLES[pageKey];
+
+      if (pageKey === 'editor') {
+        document.getElementById('manual-code-textarea').value = state.currentHtml;
+        attachVisualEditorListeners();
+      }
+      if (pageKey === 'projects') renderProjectsGrid();
+    }
+
+    // =========================================================
+    // GEMINI API HELPER
+    // =========================================================
+    async function callGemini(systemInstruction, userPrompt) {
+      if (!state.apiKey) {
+        alert('Please add your Google Gemini API key in "5. API & Settings" first.');
+        switchPage('settings');
+        throw new Error('Missing API key');
+      }
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          generationConfig: { temperature: 0.7 }
+        })
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error?.message || 'Gemini API request failed');
+      }
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    }
+
+    function cleanHtmlOutput(raw) {
+      return raw.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+    }
+
+    // =========================================================
+    // PAGE 1: PROMPT ARCHITECT
+    // =========================================================
+    function quickIdea(text) {
+      document.getElementById('architect-input').value = text;
+      askPromptArchitect();
+    }
+
+    async function askPromptArchitect() {
+      const input = document.getElementById('architect-input');
+      const userText = input.value.trim();
+      if (!userText) return;
+
+      const chatBox = document.getElementById('prompt-chat-history');
+      const btn = document.getElementById('architect-send-btn');
+
+      chatBox.innerHTML += `
+        <div class="flex justify-end">
+          <div class="bg-amber-500/15 border border-amber-500/30 text-amber-100 rounded-2xl px-4 py-3 text-sm max-w-2xl">${escapeHtml(userText)}</div>
+        </div>`;
+      input.value = '';
+      btn.disabled = true;
+      btn.innerHTML = `<span class="loader"></span> Thinking...`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        const sys = `You are a senior conversion-focused web architect at an elite digital agency. Turn the user's business idea into a detailed, structured, ready-to-build website generation prompt. Include: Brand Positioning & Headline, Color Palette & Typography, Exact Page Sections (Hero, Social Proof, Services/Packages, Interactive Booking/WhatsApp CTA, FAQ, Footer), and Mobile UX rules. Output ONLY the clean prompt text without markdown fences.`;
+        const generatedPrompt = await callGemini(sys, userText);
+
+        const cardId = 'prompt-card-' + Date.now();
+        chatBox.innerHTML += `
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-amber-400">✨ Agency Website Blueprint Ready</span>
+              <button onclick="sendPromptToGenerator('${cardId}')" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">
+                Send to Generator →
+              </button>
+            </div>
+            <pre id="${cardId}" class="whitespace-pre-wrap font-sans text-xs text-zinc-200 bg-zinc-950/80 border border-zinc-800/80 rounded-xl p-4 leading-relaxed">${escapeHtml(generatedPrompt)}</pre>
+          </div>`;
+      } catch (err) {
+        chatBox.innerHTML += `<div class="text-xs text-rose-400 bg-rose-950/40 border border-rose-800/50 rounded-xl p-3">Error: ${escapeHtml(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>Generate Prompt</span>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+    }
+
+    function sendPromptToGenerator(cardId) {
+      const promptText = document.getElementById(cardId).textContent;
+      document.getElementById('generator-prompt').value = promptText;
+      switchPage('generate');
+    }
+
+    // =========================================================
+    // PAGE 2: WEBSITE GENERATOR
+    // =========================================================
+    async function generateWebsite() {
+      const prompt = document.getElementById('generator-prompt').value.trim();
+      if (!prompt) {
+        alert('Enter a website prompt first (or generate one in Page 1).');
+        return;
+      }
+
+      const style = document.getElementById('gen-style').value;
+      const cta = document.getElementById('gen-cta').value;
+      const btn = document.getElementById('generate-btn');
+      const status = document.getElementById('generate-status');
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="loader"></span> Building Production Site...`;
+      status.classList.remove('hidden');
+      status.textContent = 'Generating responsive HTML, Tailwind styling, and conversion sections...';
+
+      try {
+        const sys = `You are an elite front-end web developer building high-converting client websites. Return ONLY a complete, valid, self-contained HTML5 document using Tailwind CSS CDN (<script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"><\/script>) and Google Fonts.
+Rules:
+1. Visual style: ${style}. Primary conversion CTA: ${cta}.
+2. Ensure zero horizontal overflow, clean mobile responsiveness, high-contrast readable typography (no clipped headlines), realistic high-end copy, and working interactive UI (mobile menu toggle, FAQ accordion, booking/inquiry modal or WhatsApp links).
+3. Use reliable Unsplash image URLs ([https://images.unsplash.com/](https://images.unsplash.com/)...) relevant to the business.
+4. Output ONLY raw HTML starting with <!DOCTYPE html>. No markdown backticks or explanations.`;
+
+        const html = cleanHtmlOutput(await callGemini(sys, prompt));
+        state.currentHtml = html;
+        syncAllPreviews(html);
+        saveCurrentProject(true);
+        status.textContent = '✅ Website built and auto-saved to your project vault.';
+      } catch (err) {
+        status.textContent = '❌ ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>⚡ Build Complete Website</span>`;
+      }
+    }
+
+    function setPreviewWidth(width, btnEl) {
+      document.getElementById('generator-iframe').style.width = width;
+      document.querySelectorAll('.dev-btn').forEach(b => {
+        b.classList.remove('bg-zinc-800', 'text-white');
+        b.classList.add('text-zinc-400');
+      });
+      btnEl.classList.add('bg-zinc-800', 'text-white');
+      btnEl.classList.remove('text-zinc-400');
+    }
+
+    // =========================================================
+    // PAGE 3: STUDIO EDITOR (CHAT + VISUAL + CODE)
+    // =========================================================
+    function switchEditorTab(tab) {
+      document.querySelectorAll('.ed-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('ed-panel-' + tab).classList.remove('hidden');
+
+      document.querySelectorAll('.ed-tab').forEach(t => {
+        t.classList.remove('bg-amber-500', 'text-zinc-950');
+        t.classList.add('text-zinc-400');
+      });
+      const activeTab = document.getElementById('ed-tab-' + tab);
+      activeTab.classList.add('bg-amber-500', 'text-zinc-950');
+      activeTab.classList.remove('text-zinc-400');
+
+      if (tab === 'code') {
+        document.getElementById('manual-code-textarea').value = state.currentHtml;
+      } else if (tab === 'visual') {
+        attachVisualEditorListeners();
+      }
+    }
+
+    async function applyChatEdit() {
+      const instruction = document.getElementById('chat-edit-input').value.trim();
+      if (!instruction) return;
+
+      const btn = document.getElementById('chat-edit-btn');
+      const log = document.getElementById('edit-chat-log');
+      log.innerHTML += `<div class="bg-amber-500/15 border border-amber-500/30 rounded-xl p-2.5 text-xs text-amber-200">You: ${escapeHtml(instruction)}</div>`;
+      document.getElementById('chat-edit-input').value = '';
+      btn.disabled = true;
+      btn.innerHTML = `<span class="loader"></span> Updating Site...`;
+
+      try {
+        const sys = `You are modifying an existing HTML5 + Tailwind CSS webpage. Apply the user's requested edits cleanly while preserving the rest of the site structure and responsiveness. Return ONLY the complete updated HTML5 code starting with <!DOCTYPE html>. No markdown fences.`;
+        const updatedHtml = cleanHtmlOutput(await callGemini(sys, `CURRENT HTML:\n${state.currentHtml}\n\nREQUESTED CHANGE:\n${instruction}`));
+        state.currentHtml = updatedHtml;
+        syncAllPreviews(updatedHtml);
+        log.innerHTML += `<div class="bg-zinc-900 border border-zinc-800 rounded-xl p-2.5 text-xs text-emerald-400">✅ Applied changes to live preview.</div>`;
+      } catch (err) {
+        log.innerHTML += `<div class="text-xs text-rose-400">Error: ${escapeHtml(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `✨ Apply AI Edit`;
+        log.scrollTop = log.scrollHeight;
+      }
+    }
+
+    function applyManualCode() {
+      const code = document.getElementById('manual-code-textarea').value;
+      state.currentHtml = code;
+      syncAllPreviews(code);
+    }
+
+    // Visual Click-to-Edit Words & Images inside Editor Iframe
+    function attachVisualEditorListeners() {
+      const iframe = document.getElementById('editor-iframe');
+      const doc = iframe.contentDocument || iframe.contentWindow.document;
+      if (!doc || !doc.body) return;
+
+      doc.body.addEventListener('mouseover', (e) => {
+        e.target.style.outline = '2px dashed #f59e0b';
+        e.target.style.cursor = 'pointer';
+      });
+      doc.body.addEventListener('mouseout', (e) => {
+        if (e.target !== state.selectedElement) e.target.style.outline = '';
+      });
+      doc.body.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (state.selectedElement) state.selectedElement.style.outline = '';
+        state.selectedElement = e.target;
+        state.selectedElement.style.outline = '2px solid #f59e0b';
+
+        switchEditorTab('visual');
+        document.getElementById('visual-selected-none').classList.add('hidden');
+
+        if (e.target.tagName === 'IMG') {
+          document.getElementById('visual-image-box').classList.remove('hidden');
+          document.getElementById('visual-text-box').classList.add('hidden');
+          document.getElementById('vis-img-url').value = e.target.src;
+        } else {
+          document.getElementById('visual-text-box').classList.remove('hidden');
+          document.getElementById('visual-image-box').classList.add('hidden');
+          document.getElementById('vis-tag-name').textContent = '<' + e.target.tagName.toLowerCase() + '>';
+          document.getElementById('vis-text-input').value = e.target.innerText;
+
+          const linkWrap = document.getElementById('vis-link-wrapper');
+          if (e.target.tagName === 'A') {
+            linkWrap.classList.remove('hidden');
+            document.getElementById('vis-href-input').value = e.target.getAttribute('href') || '';
+          } else {
+            linkWrap.classList.add('hidden');
+          }
+        }
+      }, true);
+    }
+
+    function updateSelectedText(val) {
+      if (!state.selectedElement) return;
+      state.selectedElement.innerText = val;
+      captureIframeHtml();
+    }
+
+    function updateSelectedHref(val) {
+      if (!state.selectedElement || state.selectedElement.tagName !== 'A') return;
+      state.selectedElement.setAttribute('href', val);
+      captureIframeHtml();
+    }
+
+    function updateSelectedImage(url) {
+      if (!state.selectedElement || state.selectedElement.tagName !== 'IMG') return;
+      state.selectedElement.src = url;
+      captureIframeHtml();
+    }
+
+    function uploadLocalImage(event) {
+      const file = event.target.files[0];
+      if (!file || !state.selectedElement) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state.selectedElement.src = e.target.result;
+        document.getElementById('vis-img-url').value = '(Uploaded Local Image)';
+        captureIframeHtml();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function captureIframeHtml() {
+      const iframe = document.getElementById('editor-iframe');
+      const doc = iframe.contentDocument || iframe.contentWindow.document;
+      if (!doc) return;
+      const clone = doc.documentElement.cloneNode(true);
+      clone.querySelectorAll('*').forEach(el => {
+        el.style.outline = '';
+        el.style.cursor = '';
+      });
+      state.currentHtml = '<!DOCTYPE html>\n' + clone.outerHTML;
+      document.getElementById('generator-iframe').srcdoc = state.currentHtml;
+      document.getElementById('manual-code-textarea').value = state.currentHtml;
+    }
+
+    function syncAllPreviews(html) {
+      document.getElementById('generator-iframe').srcdoc = html;
+      const edFrame = document.getElementById('editor-iframe');
+      edFrame.srcdoc = html;
+      edFrame.onload = () => attachVisualEditorListeners();
+      document.getElementById('manual-code-textarea').value = html;
+      document.getElementById('code-size-label').textContent = `${html.length.toLocaleString()} chars generated`;
+    }
+
+    // =========================================================
+    // PAGE 4: SAVED PROJECTS VAULT
+    // =========================================================
+    function saveCurrentProject(silent = false) {
+      const name = document.getElementById('active-project-name').value.trim() || 'Untitled Client Site';
+      const now = new Date().toLocaleString();
+
+      if (state.currentProjectId) {
+        const idx = state.projects.findIndex(p => p.id === state.currentProjectId);
+        if (idx !== -1) {
+          state.projects[idx] = { ...state.projects[idx], name, html: state.currentHtml, updatedAt: now };
+        }
+      } else {
+        const id = 'proj_' + Date.now();
+        state.currentProjectId = id;
+        state.projects.unshift({ id, name, html: state.currentHtml, updatedAt: now });
+      }
+
+      localStorage.setItem('forge_projects', JSON.stringify(state.projects));
+      renderProjectsGrid();
+      if (!silent) alert(`Saved "${name}" to Projects!`);
+    }
+
+    function loadProject(id) {
+      const proj = state.projects.find(p => p.id === id);
+      if (!proj) return;
+      state.currentProjectId = proj.id;
+      state.currentHtml = proj.html;
+      document.getElementById('active-project-name').value = proj.name;
+      syncAllPreviews(proj.html);
+      switchPage('editor');
+    }
+
+    function deleteProject(id) {
+      if (!confirm('Delete this saved project?')) return;
+      state.projects = state.projects.filter(p => p.id !== id);
+      if (state.currentProjectId === id) state.currentProjectId = null;
+      localStorage.setItem('forge_projects', JSON.stringify(state.projects));
+      renderProjectsGrid();
+    }
+
+    function createNewBlankProject() {
+      state.currentProjectId = null;
+      state.currentHtml = DEFAULT_STARTER_HTML;
+      document.getElementById('active-project-name').value = 'New Client Concept';
+      syncAllPreviews(DEFAULT_STARTER_HTML);
+      switchPage('prompt');
+    }
+
+    function renderProjectsGrid() {
+      const grid = document.getElementById('projects-grid');
+      document.getElementById('project-count-badge').textContent = state.projects.length;
+
+      if (state.projects.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-zinc-950 border border-zinc-800 rounded-2xl p-10 text-center text-sm text-zinc-400">No saved projects yet. Generate a website and click <strong>Save Project</strong> to build your client portfolio.</div>`;
+        return;
+      }
+
+      grid.innerHTML = state.projects.map(p => `
+        <div class="bg-zinc-950 border border-zinc-800 hover:border-amber-500/50 rounded-2xl p-5 flex flex-col justify-between transition">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h3 class="font-bold text-sm text-white truncate">${escapeHtml(p.name)}</h3>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400">HTML</span>
+            </div>
+            <p class="text-[11px] text-zinc-500">Updated: ${escapeHtml(p.updatedAt)}</p>
+          </div>
+          <div class="flex items-center gap-2 mt-5 pt-3 border-t border-zinc-800/80">
+            <button onclick="loadProject('${p.id}')" class="flex-1 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">Open & Edit</button>
+            <button onclick="downloadHtmlString(${JSON.stringify(p.name)}, '${p.id}')" class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-white" title="Download HTML">💾</button>
+            <button onclick="deleteProject('${p.id}')" class="px-3 py-2 rounded-lg bg-zinc-900 hover:bg-rose-950 text-xs text-rose-400" title="Delete">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================
+    // PAGE 5: SETTINGS & EXPORTS
+    // =========================================================
+    function saveSettings() {
+      state.apiKey = document.getElementById('settings-api-key').value.trim();
+      state.model = document.getElementById('settings-model').value;
+      state.agencyName = document.getElementById('settings-agency-name').value.trim();
+
+      localStorage.setItem('forge_api_key', state.apiKey);
+      localStorage.setItem('forge_model', state.model);
+      localStorage.setItem('forge_agency_name', state.agencyName);
+      updateApiBadge();
+      showSettingsFeedback('Settings saved successfully.', 'emerald');
+    }
+
+    async function testApiConnection() {
+      saveSettings();
+      const btn = document.getElementById('test-api-btn');
+      btn.disabled = true;
+      btn.textContent = 'Testing...';
+      try {
+        const res = await callGemini('Reply with OK only.', 'Ping');
+        showSettingsFeedback(`✅ Connected to ${state.model} successfully! Response: ${res}`, 'emerald');
+      } catch (err) {
+        showSettingsFeedback(`❌ Connection failed: ${err.message}`, 'rose');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔌 Test API Connection';
+      }
+    }
+
+    function clearApiKey() {
+      localStorage.removeItem('forge_api_key');
+      state.apiKey = '';
+      document.getElementById('settings-api-key').value = '';
+      updateApiBadge();
+      showSettingsFeedback('API key removed from browser storage.', 'amber');
+    }
+
+    function toggleKeyVisibility() {
+      const inp = document.getElementById('settings-api-key');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function updateApiBadge() {
+      const badge = document.getElementById('sidebar-api-status');
+      document.getElementById('sidebar-model-label').textContent = 'Model: ' + state.model;
+      if (state.apiKey) {
+        badge.textContent = '● Connected';
+        badge.className = 'font-semibold text-emerald-400';
+      } else {
+        badge.textContent = '● Not Connected';
+        badge.className = 'font-semibold text-rose-400';
+      }
+    }
+
+    function showSettingsFeedback(msg, color) {
+      const box = document.getElementById('settings-feedback');
+      box.classList.remove('hidden', 'text-emerald-300', 'border-emerald-800', 'bg-emerald-950/40', 'text-rose-300', 'border-rose-800', 'bg-rose-950/40', 'text-amber-300', 'border-amber-800', 'bg-amber-950/40');
+      box.classList.add(`text-${color}-300`, `border-${color}-800`, `bg-${color}-950/40`);
+      box.textContent = msg;
+    }
+
+    function openFullScreenPreview() {
+      const win = window.open('', '_blank');
+      win.document.open();
+      win.document.write(state.currentHtml);
+      win.document.close();
+    }
+
+    function exportCurrentHTML() {
+      const name = (document.getElementById('active-project-name').value.trim() || 'forgeai-site').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const blob = new Blob([state.currentHtml], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${name}.html`;
+      a.click();
+    }
+
+    function downloadHtmlString(name, id) {
+      const proj = state.projects.find(p => p.id === id);
+      if (!proj) return;
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const blob = new Blob([proj.html], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${slug}.html`;
+      a.click();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+  </script>
+</body>
+</html>
